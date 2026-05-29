@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anki-Tan | Flashcard Generator</title>
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@4.12.10/dist/full.min.css" rel="stylesheet" type="text/css" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --anki-blue: #2196f3;
+            --anki-dark: #2c3e50;
+        }
+        .bg-anki-blue { background-color: var(--anki-blue); }
+        .text-anki-blue { color: var(--anki-blue); }
+        .border-anki-blue { border-color: var(--anki-blue); }
+        
+        body {
+            background-color: #f0f4f8;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .anki-tan-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            align-items: flex-end;
+            z-index: 100;
+        }
+
+        .speech-bubble {
+            position: relative;
+            background: #ffffff;
+            border-radius: 15px;
+            padding: 15px;
+            margin-right: 20px;
+            margin-bottom: 50px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            max-width: 250px;
+            border: 2px solid var(--anki-blue);
+        }
+
+        .speech-bubble:after {
+            content: '';
+            position: absolute;
+            right: 0;
+            top: 50%;
+            width: 0;
+            height: 0;
+            border: 20px solid transparent;
+            border-left-color: #ffffff;
+            border-right: 0;
+            margin-top: -20px;
+            margin-right: -20px;
+        }
+
+        .speech-bubble:before {
+            content: '';
+            position: absolute;
+            right: 0;
+            top: 50%;
+            width: 0;
+            height: 0;
+            border: 22px solid transparent;
+            border-left-color: var(--anki-blue);
+            border-right: 0;
+            margin-top: -22px;
+            margin-right: -24px;
+            z-index: -1;
+        }
+
+        .anki-tan-img {
+            width: 150px;
+            height: auto;
+            transition: transform 0.3s ease;
+        }
+
+        .anki-tan-img:hover {
+            transform: scale(1.05);
+        }
+
+        .card-modern {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            transition: all 0.3s ease;
+        }
+
+        .step-circle {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-right: 15px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <div class="navbar bg-anki-blue text-white shadow-lg px-4 md:px-10">
+        <div class="flex-1">
+            <a class="text-xl font-bold flex items-center gap-2">
+                <i class="fas fa-star text-yellow-400"></i>
+                <span>Anki-Tan</span>
+            </a>
+            <span class="ml-4 opacity-80 text-sm hidden md:block">Anki Flashcard Generator</span>
+        </div>
+        <div class="flex-none gap-2">
+            <div class="join">
+                <button onclick="setLanguage('uz')" class="btn btn-sm join-item lang-btn" id="btn-uz">UZ</button>
+                <button onclick="setLanguage('en')" class="btn btn-sm join-item lang-btn" id="btn-en">EN</button>
+                <button onclick="setLanguage('ru')" class="btn btn-sm join-item lang-btn" id="btn-ru">RU</button>
+            </div>
+        </div>
+    </div>
+
+    <main class="container mx-auto px-4 py-10 max-w-4xl">
+        <div class="grid grid-cols-1 gap-8">
+            <!-- Main Upload Section -->
+            <div class="card-modern p-8">
+                <form id="uploadForm" action="/upload" method="POST" enctype="multipart/form-data">
+                    <!-- Step 1: Upload -->
+                    <div class="mb-10">
+                        <div class="flex items-center mb-6">
+                            <div class="step-circle bg-blue-100 text-anki-blue">1</div>
+                            <h2 class="text-xl font-bold text-gray-700 i18n" data-key="upload_title">PDF Kitobni yuklash</h2>
+                        </div>
+                        <div class="border-2 border-dashed border-gray-300 rounded-xl p-10 text-center hover:border-anki-blue transition-colors cursor-pointer bg-gray-50" id="dropZone">
+                            <i class="fas fa-cloud-upload-alt text-5xl text-gray-400 mb-4"></i>
+                            <p class="text-gray-500 mb-2 i18n" data-key="drop_text">PDF faylni bu yerga tashlang yoki tanlash uchun bosing</p>
+                            <p class="text-xs text-gray-400 i18n" data-key="only_pdf">Faqat .pdf fayllar qabul qilinadi</p>
+                            <input type="file" id="fileInput" name="file" class="hidden" accept=".pdf">
+                            <div id="fileInfo" class="mt-4 hidden">
+                                <span class="badge badge-info p-3 gap-2">
+                                    <i class="fas fa-file-pdf"></i>
+                                    <span id="fileName"></span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Range -->
+                    <div class="mb-10">
+                        <div class="flex items-center mb-6">
+                            <div class="step-circle bg-blue-100 text-anki-blue">2</div>
+                            <h2 class="text-xl font-bold text-gray-700 i18n" data-key="range_title">Sahifalar oralig'i</h2>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+                            <div class="form-control">
+                                <label class="label">
+                                    <span class="label-text font-semibold i18n" data-key="from_label">DAN</span>
+                                </label>
+                                <input type="number" name="from_page" value="1" class="input input-bordered w-full" />
+                            </div>
+                            <div class="form-control">
+                                <label class="label">
+                                    <span class="label-text font-semibold i18n" data-key="to_label">GACHA</span>
+                                </label>
+                                <input type="number" name="to_page" value="50" class="input input-bordered w-full" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 3: Languages -->
+                    <div class="mb-10">
+                        <div class="flex items-center mb-6">
+                            <div class="step-circle bg-green-100 text-green-600">
+                                <i class="fas fa-check"></i>
+                            </div>
+                            <h2 class="text-xl font-bold text-gray-700 i18n" data-key="lang_title">Tillarni tanlang</h2>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+                            <div class="form-control">
+                                <label class="label">
+                                    <span class="label-text font-semibold i18n" data-key="source_lang">ASOSIY TIL</span>
+                                </label>
+                                <select name="source_lang" class="select select-bordered w-full">
+                                    <option value="en">English</option>
+                                    <option value="ru">Russian</option>
+                                    <option value="uz">Uzbek</option>
+                                </select>
+                            </div>
+                            <div class="flex justify-center md:pt-8">
+                                <div class="btn btn-circle btn-ghost text-anki-blue">
+                                    <i class="fas fa-exchange-alt"></i>
+                                </div>
+                            </div>
+                            <div class="form-control">
+                                <label class="label">
+                                    <span class="label-text font-semibold i18n" data-key="target_lang">TARJIMA TILI</span>
+                                </label>
+                                <select name="target_lang" class="select select-bordered w-full">
+                                    <option value="uz" selected>Uzbek</option>
+                                    <option value="en">English</option>
+                                    <option value="ru">Russian</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn bg-anki-blue hover:bg-blue-600 text-white w-full h-16 text-lg rounded-xl shadow-lg border-none">
+                        <i class="fas fa-play mr-2"></i>
+                        <span class="i18n" data-key="start_btn">Jarayonni boshlash</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <!-- Anki-Tan Character -->
+    <div class="anki-tan-container">
+        <div class="speech-bubble" id="speechBubble">
+            <p class="text-sm font-medium text-gray-700 i18n" data-key="welcome_msg">
+                Salom! Men Anki-Tanman. PDF kitobingizni yuklang va men sizga flashcardlar yaratishda yordam beraman!
+            </p>
+            <button onclick="closeBubble()" class="absolute top-1 right-2 text-gray-400 hover:text-gray-600">
+                <i class="fas fa-times text-xs"></i>
+            </button>
+        </div>
+        <img src="https://api.dicebear.com/7.x/adventurer/svg?seed=AnkiTan" alt="Anki-Tan" class="anki-tan-img" id="ankiTanImg">
+    </div>
+
+    <script>
+        const translations = {
+            uz: {
+                upload_title: "PDF Kitobni yuklash",
+                drop_text: "PDF faylni bu yerga tashlang yoki tanlash uchun bosing",
+                only_pdf: "Faqat .pdf fayllar qabul qilinadi",
+                range_title: "Sahifalar oralig'i",
+                from_label: "DAN",
+                to_label: "GACHA",
+                lang_title: "Tillarni tanlang",
+                source_lang: "ASOSIY TIL",
+                target_lang: "TARJIMA TILI",
+                start_btn: "Jarayonni boshlash",
+                welcome_msg: "Salom! Men Anki-Tanman. PDF kitobingizni yuklang va men sizga flashcardlar yaratishda yordam beraman!",
+                file_selected: "Fayl tanlandi"
+            },
+            en: {
+                upload_title: "Upload PDF Book",
+                drop_text: "Drop your PDF file here or click to browse",
+                only_pdf: "Only .pdf files accepted",
+                range_title: "Page Range",
+                from_label: "FROM",
+                to_label: "TO",
+                lang_title: "Language Pair",
+                source_lang: "SOURCE LANGUAGE",
+                target_lang: "TARGET LANGUAGE",
+                start_btn: "Start Processing",
+                welcome_msg: "Hi! I'm Anki-Tan. Upload your PDF book and I'll help you create flashcards!",
+                file_selected: "File selected"
+            },
+            ru: {
+                upload_title: "Загрузить PDF книгу",
+                drop_text: "Перетащите PDF файл сюда или нажмите для выбора",
+                only_pdf: "Принимаются только .pdf файлы",
+                range_title: "Диапазон страниц",
+                from_label: "ОТ",
+                to_label: "ДО",
+                lang_title: "Языковая пара",
+                source_lang: "ИСХОДНЫЙ ЯЗЫК",
+                target_lang: "ЦЕЛЕВОЙ ЯЗЫК",
+                start_btn: "Начать процесс",
+                welcome_msg: "Привет! Я Анки-Тан. Загрузи свою PDF книгу, и я помогу тебе создать карточки!",
+                file_selected: "Файл выбран"
+            }
+        };
+
+        function setLanguage(lang) {
+            document.querySelectorAll('.i18n').forEach(el => {
+                const key = el.getAttribute('data-key');
+                if (translations[lang][key]) {
+                    el.innerText = translations[lang][key];
+                }
+            });
+
+            // Update active button state
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.classList.remove('btn-active', 'bg-white', 'text-anki-blue');
+            });
+            const activeBtn = document.getElementById(`btn-${lang}`);
+            activeBtn.classList.add('btn-active', 'bg-white', 'text-anki-blue');
+            
+            localStorage.setItem('preferredLang', lang);
+        }
+
+        // Initialize language
+        const savedLang = localStorage.getItem('preferredLang') || 'uz';
+        setLanguage(savedLang);
+
+        // File upload handling
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const fileInfo = document.getElementById('fileInfo');
+        const fileName = document.getElementById('fileName');
+
+        dropZone.addEventListener('click', () => fileInput.click());
+
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('border-anki-blue', 'bg-blue-50');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('border-anki-blue', 'bg-blue-50');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('border-anki-blue', 'bg-blue-50');
+            if (e.dataTransfer.files.length) {
+                fileInput.files = e.dataTransfer.files;
+                handleFileSelect();
+            }
+        });
+
+        fileInput.addEventListener('change', handleFileSelect);
+
+        function handleFileSelect() {
+            if (fileInput.files.length) {
+                fileName.innerText = fileInput.files[0].name;
+                fileInfo.classList.remove('hidden');
+                
+                // Anki-Tan reacts
+                const bubble = document.getElementById('speechBubble');
+                bubble.classList.remove('hidden');
+                const lang = localStorage.getItem('preferredLang') || 'uz';
+                bubble.querySelector('p').innerText = translations[lang].file_selected + "!";
+            }
+        }
+
+        function closeBubble() {
+            document.getElementById('speechBubble').classList.add('hidden');
+        }
+
+        // Auto-show bubble after a delay
+        setTimeout(() => {
+            const bubble = document.getElementById('speechBubble');
+            bubble.classList.remove('hidden');
+        }, 1000);
+    </script>
+</body>
+</html>
